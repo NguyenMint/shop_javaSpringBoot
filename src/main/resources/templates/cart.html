@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Đơn hàng</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css?family=Roboto:400,700"
+    />
+    <link rel="stylesheet" href="css/fontawesome.min.css" />
+    <link
+      rel="stylesheet"
+      href="jquery-ui-datepicker/jquery-ui.min.css"
+      type="text/css"
+    />
+    <link rel="stylesheet" href="css/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/templatemo-style.css" />
+  </head>
+
+  <body>
+
+    <nav class="navbar navbar-expand-xl">
+      <div class="container h-100">
+        <a class="navbar-brand" href="index.html">
+          <h1 class="tm-site-title mb-0">Quản lý Sản phẩm</h1>
+        </a>
+        <button
+          class="navbar-toggler ml-auto mr-0"
+          type="button"
+          data-toggle="collapse"
+          data-target="#navbarSupportedContent"
+          aria-controls="navbarSupportedContent"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <i class="fas fa-bars tm-nav-icon"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav mx-auto h-100">
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">
+                <i class="fas fa-list-ul"></i>
+                Sản phẩm
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="cart.html">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Đơn hàng</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="accounts.html">
+                <i class="far fa-user"></i> Tài khoản
+              </a>
+            </li>
+          </ul>
+          <ul class="navbar-nav">
+            <li class="nav-item">
+              <a class="nav-link d-block" href="login.html">
+                Admin, <b>Đăng xuất</b>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Body -->
+    <div class="container tm-mt-big tm-mb-big">
+      <div class="row">
+        <div class="col-xl-12 col-lg-12 col-md-12 col-sm-12 mx-auto">
+          <div class="tm-bg-primary-dark tm-block tm-block-h-auto">
+            <div class="row">
+              <div class="col-12">
+                <h2 class="tm-block-title d-inline-block">Đơn hàng</h2>
+              </div>
+            </div>
+            <div class="row">
+              <div class="col-12">
+                <div class="table-responsive">
+                  <table
+                    class="table table-hover tm-table-small tm-product-table"
+                  >
+                    <thead>
+                      <tr>
+                        <th scope="col">Mã đơn</th>
+                        <th scope="col">Tên khách hàng</th>
+                        <th scope="col">Ngày đặt đơn</th>
+                        <th scope="col">Tổng</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody id="orders-table-body">
+                      <!-- Orders will be populated here -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/jquery-3.3.1.min.js"></script>
+    <script src="jquery-ui-datepicker/jquery-ui.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script>
+      $(function () {
+        const username = localStorage.getItem("username");
+        if (username) {
+          $(".nav-link.d-block").html(`${username}, <b>Đăng xuất</b>`);
+        }
+
+        // Function to format date
+        function formatDate(dateString) {
+          const date = new Date(dateString);
+          return date.toLocaleDateString("vi-VN", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          });
+        }
+
+        // Function to fetch and display orders
+        async function loadOrders() {
+          try {
+            const response = await fetch("http://localhost:8080/api/donhang");
+            if (!response.ok) {
+              throw new Error(`Failed to fetch orders: ${response.statusText}`);
+            }
+            const orders = await response.json();
+            const tbody = $("#orders-table-body");
+            tbody.empty();
+
+            if (orders.length === 0) {
+              tbody.append(
+                '<tr><td colspan="6" class="text-center">Không có đơn hàng.</td></tr>'
+              );
+              return;
+            }
+
+            orders.forEach((order) => {
+              const orderRow = `
+                <tr>
+                  <td>${order.orderId}</td>
+                  <td>${order.user.fullName}</td>
+                  <td>${formatDate(order.orderDate)}</td>
+                  <td>${order.paymentAmount} VND</td>
+                  <td>
+                    <select class="form-control status-select" data-order-id="${
+                      order.orderId
+                    }">
+                      <option value="CHO_XU_LY" ${
+                        order.status === "CHO_XU_LY" ? "selected" : ""
+                      }>Chờ xử lý</option>
+                      <option value="DANG_GIAO" ${
+                        order.status === "DANG_GIAO" ? "selected" : ""
+                      }>Đang giao</option>
+                      <option value="HOAN_THANH" ${
+                        order.status === "HOAN_THANH" ? "selected" : ""
+                      }>Hoàn thành</option>
+                      <option value="DA_HUY" ${
+                        order.status === "DA_HUY" ? "selected" : ""
+                      }>Đã hủy</option>
+                    </select>
+                  </td>
+                
+                  <td>
+                    <button class="btn btn-primary btn-sm update-status-btn" data-order-id="${
+                      order.orderId
+                    }">Cập nhật</button>
+                    <a class="btn btn-info btn-sm tm-cartDetails-name" data-id="${
+                      order.orderId
+                    }" >Chi tiết</a>
+                  </td>
+                </tr>
+               
+              `;
+              tbody.append(orderRow);
+            });
+
+            $(".tm-cartDetails-name")
+              .off("click")
+              .on("click", function () {
+                console.log("ok");
+                
+                const categoryId = $(this).data("id");
+                window.location.href = `cartDetails.html?id=${categoryId}`;
+              });
+            // Add event listeners for update status buttons
+            $(".update-status-btn").on("click", async function () {
+              const orderId = $(this).data("order-id");
+              const newStatus = $(`select[data-order-id="${orderId}"]`).val();
+              await updateOrderStatus(orderId, newStatus);
+            });
+          } catch (error) {
+            console.error("Error loading orders:", error);
+            alert("Lỗi tải đơn hàng: " + error.message, "error");
+          }
+        }
+
+        // Function to update order status
+        async function updateOrderStatus(orderId, newStatus) {
+          try {
+            const response = await fetch(
+              `http://localhost:8080/api/orders/${orderId}/status`,
+              {
+                method: "PUT",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ status: newStatus }),
+              }
+            );
+
+            if (!response.ok) {
+              throw new Error(
+                `Failed to update order status: ${response.statusText}`
+              );
+            }
+
+            alert("Cập nhật trạng thái đơn hàng thành công.");
+            loadOrders(); // Refresh the table
+          } catch (error) {
+            console.error("Error updating order status:", error);
+            alert("Không thể cập nhật trạng thái đơn hàng: " + error.message, "error");
+          }
+        }
+
+        // Load orders when the page loads
+        loadOrders();
+      });
+    </script>
+  </body>
+</html>

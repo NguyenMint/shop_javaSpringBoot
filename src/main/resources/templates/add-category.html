@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+    <title>Thêm sản phẩm</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css?family=Roboto:400,700"
+    />
+    <link rel="stylesheet" href="css/fontawesome.min.css" />
+    <link rel="stylesheet" href="jquery-ui-datepicker/jquery-ui.min.css" type="text/css" />
+    <link rel="stylesheet" href="css/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/templatemo-style.css">
+  </head>
+
+  <body>
+    <nav class="navbar navbar-expand-xl">
+      <div class="container h-100">
+        <a class="navbar-brand" href="index.html">
+          <h1 class="tm-site-title mb-0">Quản lý Sản Phẩm</h1>
+        </a>
+        <button
+          class="navbar-toggler ml-auto mr-0"
+          type="button"
+          data-toggle="collapse"
+          data-target="#navbarSupportedContent"
+          aria-controls="navbarSupportedContent"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <i class="fas fa-bars tm-nav-icon"></i>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarSupportedContent">
+          <ul class="navbar-nav mx-auto h-100">
+            <li class="nav-item">
+              <a class="nav-link active" href="index.html">
+                <i class="fas fa-list-ul"></i>
+                Products
+              </a>
+            </li>
+            <li class="nav-item dropdown">
+              <a class="nav-link" href="cart.html">
+                <i class="fas fa-shopping-cart"></i>
+                <span>Đơn hàng</span>
+              </a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="accounts.html">
+                <i class="far fa-user"></i> Tài khoản
+              </a>
+            </li>
+          </ul>
+          <ul class="navbar-nav">
+            <li class="nav-item">
+              <a class="nav-link d-block" href="login.html">
+                Admin, <b>Đăng xuất</b>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+    <div class="container tm-mt-big tm-mb-big">
+      <div class="row">
+        <div class="col-xl-9 col-lg-10 col-md-12 col-sm-12 mx-auto">
+          <div class="tm-bg-primary-dark tm-block tm-block-h-auto">
+            <div class="row">
+              <div class="col-12">
+                <h2 class="tm-block-title d-inline-block">Thêm danh mục</h2>
+              </div>
+            </div>
+            <div class="tm-edit-product-row">
+              <div class="">
+                <!-- <form action="" class="tm-edit-product-form"> -->
+                  <form id="add-category-form" class="tm-edit-product-form">
+                  <div class="form-group mb-3">
+                    <label
+                      for="name"
+                      >Tên danh mục
+                    </label>
+                    <input
+                      id="name"
+                      name="name"
+                      type="text"
+                      class="form-control validate"
+                      required
+                    />
+                  </div>                
+              </div> 
+               <div class="col-12">
+                <button type="submit" class="btn btn-primary btn-block text-uppercase">Thêm</button>
+              </div>
+            </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+
+    <script src="js/jquery-3.3.1.min.js"></script>
+    <!-- https://jquery.com/download/ -->
+    <script src="jquery-ui-datepicker/jquery-ui.min.js"></script>
+    <!-- https://jqueryui.com/download/ -->
+    <script src="js/bootstrap.min.js"></script>
+    <!-- https://getbootstrap.com/ -->
+    <script>
+     $(function() {      
+      const username = localStorage.getItem("username");
+        if (username) {
+          $(".nav-link.d-block").html(`${username}, <b>Đăng xuất</b>`);
+        }
+        // Handle form submission
+        $('#add-category-form').on('submit', async function(e) {
+          e.preventDefault();
+
+          // Collect product data
+          const categoryData = {
+            categoryName: $('#name').val(),           
+          };          
+          
+          // Validate form
+          if (!categoryData.categoryName) {
+            alert('Không được để trống thông tin.', 'error');
+            return;
+          }
+       
+          try {
+            const response = await fetch('http://localhost:8080/api/categories', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify(categoryData)
+            });
+
+            if (!response.ok) {
+              const error = await response.text();
+              throw new Error(`Failed to add category: ${response.status} - ${error || response.statusText}`);
+            }
+
+            alert('Thêm danh mục thành công.');
+            setTimeout(() => {
+              window.location.href = 'products.html';
+            }, 1000);
+
+          } catch (error) {
+            console.error('Error adding category:', error);
+            alert('Lỗi thêm: ' + error.message, 'error');
+          }
+        });
+      });
+    </script>
+  </body>
+</html>

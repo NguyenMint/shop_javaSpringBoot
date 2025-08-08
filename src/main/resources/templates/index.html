@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>Thêm sản phẩm</title>
+  <link
+          rel="stylesheet"
+          href="https://fonts.googleapis.com/css?family=Roboto:400,700"
+  />
+  <link rel="stylesheet" href="css/fontawesome.min.css" />
+  <link rel="stylesheet" href="jquery-ui-datepicker/jquery-ui.min.css" type="text/css" />
+  <link rel="stylesheet" href="css/bootstrap.min.css" />
+  <link rel="stylesheet" href="css/templatemo-style.css">
+</head>
+
+<body>
+<nav class="navbar navbar-expand-xl">
+  <div class="container h-100">
+    <a class="navbar-brand" href="index.html">
+      <h1 class="tm-site-title mb-0">Quản lý Sản phẩm</h1>
+    </a>
+    <button
+            class="navbar-toggler ml-auto mr-0"
+            type="button"
+            data-toggle="collapse"
+            data-target="#navbarSupportedContent"
+            aria-controls="navbarSupportedContent"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+    >
+      <i class="fas fa-bars tm-nav-icon"></i>
+    </button>
+
+    <div class="collapse navbar-collapse" id="navbarSupportedContent">
+      <ul class="navbar-nav mx-auto h-100">
+        <li class="nav-item">
+          <a class="nav-link active" href="index.html">
+            <i class="fas fa-list-ul"></i>
+            Sản phẩm
+          </a>
+        </li>
+        <li class="nav-item dropdown">
+          <a class="nav-link" href="cart.html">
+            <i class="fas fa-shopping-cart"></i>
+            <span>Đơn hàng</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a class="nav-link" href="accounts.html">
+            <i class="far fa-user"></i> Tài khoản
+          </a>
+        </li>
+      </ul>
+      <ul class="navbar-nav">
+        <li class="nav-item">
+          <a class="nav-link d-block" href="login.html">
+            Admin, <b>Đăng xuất</b>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+    <div class="container mt-5">
+      <div class="row tm-content-row">
+        <div class="col-sm-12 col-md-12 col-lg-8 col-xl-8 tm-block-col">
+          <div class="tm-bg-primary-dark tm-block tm-block-products">
+            <div class="tm-product-table-container">
+              <table class="table table-hover tm-table-small tm-product-table">
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      <input type="checkbox" id="select-all" />
+                    </th>
+                    <th scope="col">TÊN SẢN PHẨM</th>
+                    <th scope="col">SỐ LƯỢNG</th>
+                    <th scope="col">&nbsp;</th>
+                  </tr>
+                </thead>
+                <tbody id="product-table-body">
+                  <tr>
+                    <td colspan="5" class="loading">Loading products...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <a
+              href="add-product.html"
+              class="btn btn-primary btn-block text-uppercase mb-3"
+              >Thêm sản phẩm mới</a
+            >
+            <button
+              class="btn btn-primary btn-block text-uppercase"
+              id="delete-selected"
+            >
+              Xóa những sản phẩm đã chọn
+            </button>
+          </div>
+        </div>
+        <div class="col-sm-12 col-md-12 col-lg-4 col-xl-4 tm-block-col">
+          <div class="tm-bg-primary-dark tm-block tm-block-product-categories">
+            <h2 class="tm-block-title">Danh mục sản phẩm</h2>
+            <div class="tm-product-table-container">
+              <table class="table tm-table-small tm-product-table">
+                <tbody id="category-table-body">
+                  <tr>
+                    <td colspan="2" class="loading">Loading categories...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <a
+              href="add-category.html"
+              class="btn btn-primary btn-block text-uppercase mb-3"
+              >Thêm danh mục mới</a
+            >
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="js/jquery-3.3.1.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script>
+      $(function () {
+        const username = localStorage.getItem("username");
+        if (username) {
+          $(".nav-link.d-block").html(`${username}, <b>Đăng xuất</b>`);
+        }
+
+        // Hàm lấy và hiển thị danh sách sản phẩm
+        async function loadProducts() {
+          const tbody = $("#product-table-body");
+          tbody.html(
+            '<tr><td colspan="5" class="loading">Loading products...</td></tr>'
+          );
+
+          try {
+            const response = await fetch("http://localhost:8080/api/products");
+            if (!response.ok) {
+              throw new Error(
+                `Failed to fetch products: ${response.statusText}`
+              );
+            }
+            const products = await response.json();
+            tbody.empty();
+
+            if (products.length === 0) {
+              tbody.html(
+                '<tr><td colspan="5" class="text-center">No products found.</td></tr>'
+              );
+              return;
+            }
+
+            products.forEach((product) => {
+              // Compute total stock from variants
+              let totalStock = 0;
+              if (product.variants && product.variants.length > 0) {
+                totalStock = product.variants.reduce(
+                  (sum, variant) => sum + variant.stockQuantity,
+                  0
+                );
+              }
+
+              const row = `
+                <tr>
+                  <th scope="row"><input type="checkbox" class="product-checkbox" data-id="${product.productId}" /></th>
+                  <td class="tm-product-name" data-id="${product.productId}">
+                    <img src="http://localhost:8080/uploads/${product.imageUrl}" alt="${product.productName}" style="width: 50px; height: 50px;" />
+                    ${product.productName}
+                  </td>
+                  <td>${totalStock}</td>
+                  <td>
+                    <a href="#" class="tm-product-delete-link" data-id="${product.productId}">
+                      <i class="far fa-trash-alt tm-product-delete-icon"></i>
+                    </a>
+                  </td>
+                </tr>
+              `;
+              tbody.append(row);
+            });
+
+            // Add event listeners for product name click and delete
+            $(".tm-product-name")
+              .off("click")
+              .on("click", function () {
+                const productId = $(this).data("id");
+                window.location.href = `edit-product.html?id=${productId}`;
+              });
+
+            $(".tm-product-delete-link")
+              .off("click")
+              .on("click", function (e) {
+                e.preventDefault();
+                const productId = $(this).data("id");
+                if (confirm("Bạn có muốn xóa sản phẩm này?")) {
+                  deleteProduct(productId);
+                }
+              });
+          } catch (error) {
+            console.error("Error loading products:", error);
+            tbody.html(
+              '<tr><td colspan="5" class="text-center">Error loading products.</td></tr>'
+            );
+            alert("Failed to load products: " + error.message, "error");
+          }
+        }
+
+        // Hàm lấy và hiển thị danh sách danh mục
+        async function loadCategories() {
+          const tbody = $("#category-table-body");
+          tbody.html(
+            '<tr><td colspan="2" class="loading">Loading categories...</td></tr>'
+          );
+
+          try {
+            const response = await fetch(
+              "http://localhost:8080/api/categories"
+            );
+            if (!response.ok) {
+              throw new Error(
+                `Failed to fetch categories: ${response.statusText}`
+              );
+            }
+            const categories = await response.json();
+
+            tbody.empty();
+
+            if (categories.length === 0) {
+              tbody.html(
+                '<tr><td colspan="2" class="text-center">No categories found.</td></tr>'
+              );
+              return;
+            }
+
+            categories.forEach((category) => {
+              const row = `
+                <tr>
+                  <td class="tm-category-name" data-id="${category.categoryId}">${category.categoryName}</td>
+                  <td class="text-center" >
+                    <a href="#" class="tm-category-delete-link" data-id="${category.categoryId}">
+                      <i class="far fa-trash-alt tm-product-delete-icon"></i>
+                    </a>                    
+                  </td>
+                </tr>
+              `;
+              tbody.append(row);
+            });
+
+            $(".tm-category-name")
+              .off("click")
+              .on("click", function () {
+                const categoryId = $(this).data("id");
+                window.location.href = `edit-category.html?id=${categoryId}`;
+              });
+
+            // Add event listener for category delete
+            $(".tm-category-delete-link")
+              .off("click")
+              .on("click", function (e) {
+                e.preventDefault();
+                const categoryId = $(this).data("id");
+                if (confirm("Bạn có muốn xóa danh mục này?")) {
+                  deleteCategory(categoryId);
+                }
+              });
+          } catch (error) {
+            console.error("Error loading categories:", error);
+            tbody.html(
+              '<tr><td colspan="2" class="text-center">Error loading categories.</td></tr>'
+            );
+            alert("Failed to load categories: " + error.message, "error");
+          }
+        }
+
+        // Hàm xóa sản phẩm
+        async function deleteProduct(productId) {
+          try {
+            const response = await fetch(
+              `http://localhost:8080/api/products/${productId}`,
+              {
+                method: "DELETE",
+              }
+            );
+            if (!response.ok) {
+              throw new Error(
+                `Failed to delete product: ${response.statusText}`
+              );
+            }
+            alert("Xóa sản phẩm thành công.");
+            loadProducts();
+          } catch (error) {
+            console.error("Error deleting product:", error);
+            alert("Failed to delete product: " + error.message, "error");
+          }
+        }
+
+        // Hàm xóa danh mục
+        async function deleteCategory(categoryId) {
+          try {
+            const response = await fetch(
+              `http://localhost:8080/api/categories/${categoryId}`,
+              {
+                method: "DELETE",
+              }
+            );
+            if (!response.ok) {
+              throw new Error(
+                `Failed to delete category: ${response.statusText}`
+              );
+            }
+            alert("Xóa danh mục thành công.");
+            loadCategories();
+          } catch (error) {
+            console.error("Error deleting category:", error);
+            alert("Failed to delete category: " + error.message, "error");
+          }
+        }
+
+        // Xử lý chọn tất cả checkbox
+        $("#select-all").on("change", function () {
+          const isChecked = $(this).is(":checked");
+          $(".product-checkbox").prop("checked", isChecked);
+        });
+
+        // Xử lý xóa các sản phẩm đã chọn
+        $("#delete-selected").on("click", async function () {
+          const selectedIds = [];
+          $(".product-checkbox:checked").each(function () {
+            selectedIds.push($(this).data("id"));
+          });
+
+          if (selectedIds.length === 0) {
+            alert("Chọn ít nhất 1 sản phẩm để xóa.", "error");
+            return;
+          }
+
+          if (
+            confirm(
+              `Bạn có muốn xóa ${selectedIds.length} sản phẩm?`
+            )
+          ) {
+            try {
+              const response = await fetch(
+                "http://localhost:8080/api/products/batch-delete",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ ids: selectedIds }),
+                }
+              );
+              if (!response.ok) {
+                throw new Error(
+                  `Failed to delete selected products: ${response.statusText}`
+                );
+              }
+              alert("Xóa thành công.");
+              loadProducts();
+            } catch (error) {
+              console.error("Error deleting selected products:", error);
+              alert(
+                "Xóa thất bại: " + error.message,
+                "error"
+              );
+            }
+          }
+        });
+
+        // Tải dữ liệu khi trang được tải
+        loadProducts();
+        loadCategories();
+      });
+    </script>
+  </body>
+</html>
